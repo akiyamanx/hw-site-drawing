@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>HW現調図 統合試作 v1.61</title>
+<title>HW現調図 統合試作 v1.62</title>
 <style>
 :root{
   --bg:#f6f7f9;--panel:#fff;--line:#2f3338;--muted:#5f6874;
@@ -431,7 +431,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>HW現調図 統合試作 v1.61</h1>
+    <h1>HW現調図 統合試作 v1.62</h1>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
   </div>
 
@@ -658,7 +658,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
       </div>
 
       <label id="nameField">名称<input id="name"></label>
-      <label id="fontField"><span id="fontFieldText">名称文字サイズ (mm)</span><input id="fontSize" type="number" min="50" max="1000" step="10" value="420"></label>
+      <label id="fontField"><span id="fontFieldText">名称文字サイズ (mm)</span><input id="fontSize" type="number" min="50" max="1000" step="1" value="420"></label>
       <div class="row2">
         <label>X (m)<input id="x" type="number" step=".1"></label>
         <label>Y (m)<input id="y" type="number" step=".1"></label>
@@ -668,15 +668,15 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 
       <div id="gratingBox" class="hidden">
         <hr><div class="sectionTitle">グレーチング連続配置</div>
-        <label>1枚の長さ (mm)<input id="gratingUnit" type="number" min="100" step="50" value="1200"></label>
-        <label>全長 (mm)<input id="gratingTotal" type="number" min="100" step="50" value="1200"></label>
+        <label>1枚の長さ (mm)<input id="gratingUnit" type="number" min="100" step="1" value="1200"></label>
+        <label>全長 (mm)<input id="gratingTotal" type="number" min="100" step="1" value="1200"></label>
         <div id="gratingBreakdown" class="small" style="padding:7px 9px;background:#f6f7f9;border-radius:8px"></div>
         <div class="small" style="margin-top:5px">端数が出た場合は、最後の1枚を同じ記号の縮尺のまま切断した「カット品」として描きます。横幅(m)は全長へ自動同期します。</div>
       </div>
 
       <div id="lineBox" class="hidden">
         <hr><div class="sectionTitle">線・長物の調整</div>
-        <label>線の長さ (mm)<input id="lineLength" type="number" min="100" step="50" value="2000"></label>
+        <label>線の長さ (mm)<input id="lineLength" type="number" min="100" step="1" value="2000"></label>
         <div class="small" style="margin:6px 0">向き</div>
         <div class="posrow" id="lineDirButtons">
           <button type="button" data-line-dir="right">→ 右</button>
@@ -685,7 +685,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
           <button type="button" data-line-dir="up">↑ 上</button>
         </div>
         <div id="freeAngleBox" class="hidden">
-          <label>角度 (°)<input id="lineAngle" type="number" min="-180" max="180" step="1" value="0"></label>
+          <label>角度 (°)<input id="lineAngle" type="number" min="-180" max="180" step=".1" value="0"></label>
           <div class="small" style="margin-top:4px">
             壁・フェンス・白線は、白丸/青丸を好きな方向へドラッグすると、
             反対端を支点に長さと角度を同時に変更できます。
@@ -722,15 +722,15 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
         </div>
         <div class="valueLine"><strong id="labelGapTitle">記号からの距離</strong><span id="gapText"></span></div>
         <input aria-label="記号から名称までの距離" id="gap" type="range" min="0" max="2000" step="50">
-        <label>距離 (mm)<input id="gapNum" type="number" min="0" max="2000" step="50"></label>
+        <label>距離 (mm)<input id="gapNum" type="number" min="0" max="2000" step="1"></label>
         <button id="fineReset" type="button" style="width:100%">名称の微調整を戻す</button>
 
         <div id="wpLabelBox" class="hidden" style="margin-top:9px;padding:8px;border:1px solid #e1e4e8;border-radius:9px;background:#fafbfc">
           <div class="sectionTitle" style="margin-top:0">WP・電圧の2段表記</div>
           <div class="small" style="margin-bottom:6px">記号の横に「WP」「100V/200V」を上下2段で表示します。</div>
           <div class="valueLine"><strong>WPと電圧の行間</strong><span id="wpLineGapText"></span></div>
-          <input aria-label="WP記号から延長線までの距離" id="wpLineGap" type="range" min="0" max="800" step="25" value="80">
-          <label>行間 (mm)<input id="wpLineGapNum" type="number" min="0" max="800" step="25" value="80"></label>
+          <input aria-label="WP記号から延長線までの距離" id="wpLineGap" type="range" min="0" max="800" step="5" value="80">
+          <label>行間 (mm)<input id="wpLineGapNum" type="number" min="0" max="800" step="1" value="80"></label>
           <div class="small">記号との横方向の離れは、上の「記号からの距離」で調整できます。文字全体は指/Sペンで直接ドラッグできます。</div>
         </div>
 
@@ -909,6 +909,11 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
   </div>
 </div>
 
+<div id="status" class="card status">
+  Sペン/1本指で図形編集、2本指でズーム・図面移動。手書き下敷き画像の読込にも対応しました。
+</div>
+</div>
+
 <div id="saveModal"
  class="saveModal hidden" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
   <div class="saveModalCard">
@@ -921,11 +926,6 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
     </div>
     <div id="savedProjectList" class="savedProjectList"></div>
   </div>
-</div>
-
-<div id="status" class="card status">
-  Sペン/1本指で図形編集、2本指でズーム・図面移動。手書き下敷き画像の読込にも対応しました。
-</div>
 </div>
 
 <div id="saveFailure" class="saveFailure hidden" role="region" aria-label="保存エラー">
@@ -1773,7 +1773,8 @@ function markApplied(item,type){
 }
 function isLocked(item){return !!item?.locked}
 function setFormLocked(form,locked){
- form.querySelectorAll('input,select,textarea,button').forEach(el=>el.disabled=!!locked);
+ // Hidden kind-specific fields must not block native form validation.
+ form.querySelectorAll('input,select,textarea,button').forEach(el=>el.disabled=!!locked||!!el.closest('.hidden'));
  form.style.opacity=locked?'.62':'1';
 }
 function updateLockUi(){
@@ -3073,6 +3074,8 @@ function sync(){
   W.len.textContent=Math.hypot(w.x2-w.x1,w.y2-w.y1).toFixed(2)+' m';
   W.angle.textContent=(Math.atan2(w.y2-w.y1,w.x2-w.x1)*180/Math.PI).toFixed(1)+'°'
  }
+ // Visibility changed above; recompute which controls belong to this selection.
+ setFormLocked(selectedType==='obj'?objForm:selectedType==='door'?doorForm:wallForm,isLocked(selectedEntity()));
  updateApplyButtons();
 }
 
