@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>HW現調図 統合試作 v1.63</title>
+<title>HW現調図 統合試作 v1.64</title>
 <style>
 :root{
   --bg:#f6f7f9;--panel:#fff;--line:#2f3338;--muted:#5f6874;
@@ -403,6 +403,13 @@ body{overscroll-behavior:none}
 .appShell.cleanPreviewMode #draw{pointer-events:none}
 
 
+/* v1.64: 設備記号の角ハンドル（拡大縮小）。 */
+.sizeHandle{cursor:nwse-resize;touch-action:none}
+.sizeHandle.hit{fill:transparent}
+#symbolTransformBox .posrow button{min-height:44px}
+#symbolTransformBox .rotRow{display:flex;gap:8px;align-items:flex-end}
+#symbolTransformBox .rotRow label{flex:1;margin:0}
+#symbolTransformBox .rotRow button{min-height:44px;white-space:nowrap}
 /* v1.61: readable controls and canvas-first narrow screens. */
 button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .topActions button,.topActions select,.topMenu>summary,.topMenuPanel button,.leftPane #palette>button,.leftPane #doorPalette>button{min-height:44px}
@@ -431,7 +438,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>HW現調図 統合試作 v1.63</h1>
+    <h1>HW現調図 統合試作 v1.64</h1>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
   </div>
 
@@ -665,6 +672,24 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
         <label>Y (m)<input id="y" type="number" step=".1"></label>
         <label>横幅 (m)<input id="w" type="number" step=".1"></label>
         <label>縦幅 (m)<input id="h" type="number" step=".1"></label>
+      </div>
+
+      <div id="symbolTransformBox" class="hidden">
+        <label class="inlineCheck"><input id="keepAspect" type="checkbox" checked> 縦横比を固定（横幅・縦幅と角ハンドル）</label>
+        <div class="small" style="padding:7px 9px;background:#f6f7f9;border-radius:8px;margin:4px 0 6px">
+          大きさ：青枠の角の□をタップ（オレンジになります）→ そのまま角をスライドすると大きさが変わります。
+        </div>
+        <hr><div class="sectionTitle">向き（回転）</div>
+        <div class="posrow" id="rotButtons">
+          <button type="button" data-rot-step="-90">↺ −90°</button>
+          <button type="button" data-rot-set="0">0°に戻す</button>
+          <button type="button" data-rot-step="90">＋90° ↻</button>
+        </div>
+        <div class="rotRow">
+          <label>角度 (°)<input id="symRot" type="number" min="-180" max="180" step="1" value="0"></label>
+          <button type="button" id="applySymRot">角度を反映</button>
+        </div>
+        <div class="small" style="margin-top:4px">記号は中心を軸に回ります。名称の文字は読みやすい向きのままです。</div>
       </div>
 
       <div id="gratingBox" class="hidden">
@@ -1157,6 +1182,7 @@ const sketchAngleNumEl=document.getElementById('sketchAngleNum');
 const O={
  name:document.getElementById('name'),fontSize:document.getElementById('fontSize'),x:document.getElementById('x'),y:document.getElementById('y'),
  w:document.getElementById('w'),h:document.getElementById('h'),gap:document.getElementById('gap'),
+ symbolTransformBox:document.getElementById('symbolTransformBox'),keepAspect:document.getElementById('keepAspect'),symRot:document.getElementById('symRot'),
  gapNum:document.getElementById('gapNum'),gapText:document.getElementById('gapText'),
  labelBox:document.getElementById('labelBox'),photoBox:document.getElementById('photoBox'),
  labelPositionTitle:document.getElementById('labelPositionTitle'),
@@ -1219,6 +1245,7 @@ let objects=[],doors=[],walls=[];
 let zoom=1,viewX=-1,viewY=-1,panMode=false,lockPickMode=false;
 const touchPoints=new Map();
 let pinchGesture=null,touchPreGesture=null;
+let sizeArmedId=null; // v1.64: 角ハンドルをタップして「サイズ調整モード」にした記号
 let projectMeta={id:`proj_${Date.now()}`,name:'',siteType:'',siteTypeCustom:'',lastExplicitSave:null};
 let autosaveTimer=null,dbPromise=null;
 let failedSave=null,retryingSave=false;
@@ -1358,6 +1385,66 @@ function isFreeAngleLongKind(kind){
  return ['wallConcrete','fence','whiteLine'].includes(kind);
 }
 function isFreeAngleLong(o){return !!o&&isFreeAngleLongKind(o.kind)}
+/* ===== v1.64 設備記号の回転・角ハンドル拡大縮小 ===== */
+// 対象：通常の設備・部品記号（KP・タンク・ポンプ・継手など）。線・壁・グレーチング・写真・建物・柱・折れ矢印は対象外。
+function isTransformableSymbol(o){
+ return !!o&&!['photo','building','post','grating','bentLeader'].includes(o.kind)&&!isAdjustableLine(o);
+}
+function symbolRot(o){
+ if(!isTransformableSymbol(o))return 0;
+ const r=Number(o.rot);return Number.isFinite(r)?normalizeAngleDeg(r):0;
+}
+function rotatedBox(o){
+ const r=symbolRot(o)*Math.PI/180,c=Math.abs(Math.cos(r)),s=Math.abs(Math.sin(r));
+ const W=o.w*c+o.h*s,H=o.w*s+o.h*c;
+ return {W,H,dx:(o.w-W)/2,dy:(o.h-H)/2};
+}
+function clampSymbolPos(o){
+ const b=rotatedBox(o);
+ o.x=clamp(o.x,-b.dx,Math.max(-b.dx,extent-b.W-b.dx));
+ o.y=clamp(o.y,-b.dy,Math.max(-b.dy,extent-b.H-b.dy));
+}
+function setSymbolRot(o,deg){
+ if(!isTransformableSymbol(o))return false;
+ const before=symbolRot(o),next=Math.round(normalizeAngleDeg(deg)*10)/10;
+ if(next===0)delete o.rot;else o.rot=next;
+ clampSymbolPos(o);
+ return Math.abs(before-next)>.01;
+}
+function symbolLocalToWorld(o,lx,ly){
+ const r=symbolRot(o)*Math.PI/180,c=Math.cos(r),s=Math.sin(r),vx=lx-o.w/2,vy=ly-o.h/2;
+ return {x:o.x+o.w/2+vx*c-vy*s,y:o.y+o.h/2+vx*s+vy*c};
+}
+function canvasPxPerMeter(){
+ const r=cv.getBoundingClientRect(),vis=fullView().size/zoom;
+ return Math.max(1,Math.min(r.width||0,r.height||0))/Math.max(.01,vis);
+}
+function sizeHandlesNode(o){
+ const rot=symbolRot(o),g=mk('g',{class:'sizeHandles','data-id':o.id,'data-w':o.w,'data-h':o.h,transform:rot?`rotate(${rot} ${o.w/2} ${o.h/2})`:''});
+ const armed=sizeArmedId===o.id;
+ for(const [corner,cx,cy] of [['tl',0,0],['tr',o.w,0],['br',o.w,o.h],['bl',0,o.h]]){
+  const hit=mk('rect',{class:'sizeHandle hit','data-id':o.id,'data-corner':corner,'data-cx':cx,'data-cy':cy,fill:'transparent'});
+  const vis=mk('rect',{class:'sizeHandle vis','data-id':o.id,'data-corner':corner,'data-cx':cx,'data-cy':cy,
+   fill:armed?'#f39a1e':'#fff',stroke:armed?'#b35f00':'#2f76d2'});
+  hit.addEventListener('pointerdown',startSizeHandle);vis.addEventListener('pointerdown',startSizeHandle);
+  g.appendChild(hit);g.appendChild(vis);
+ }
+ return g;
+}
+function updateSizeHandleScale(){
+ const groups=draw.querySelectorAll('.sizeHandles');if(!groups.length)return;
+ const ppm=canvasPxPerMeter();
+ groups.forEach(g=>{
+  const m=Math.min(Number(g.dataset.w)||1,Number(g.dataset.h)||1),armed=sizeArmedId===Number(g.dataset.id);
+  // 画面上で見える□は約10px（調整モード中は約13px）、指で触れる範囲は約44px。小さい記号では本体を掴めるよう上限あり。
+  const visHalf=Math.min((armed?13:10)/ppm,.24*m),hitHalf=Math.max(visHalf,Math.min(22/ppm,.34*m));
+  g.querySelectorAll('.sizeHandle').forEach(r=>{
+   const half=r.classList.contains('hit')?hitHalf:visHalf,cx=Number(r.dataset.cx),cy=Number(r.dataset.cy);
+   r.setAttribute('x',cx-half);r.setAttribute('y',cy-half);r.setAttribute('width',half*2);r.setAttribute('height',half*2);
+   if(r.classList.contains('vis'))r.setAttribute('stroke-width',(armed?2.4:2)/ppm);
+  });
+ });
+}
 function lineThickness(o){
  if(o.kind==='wallConcrete')return .20;
  if(o.kind==='fence')return .10;
@@ -1855,6 +1942,7 @@ function applyViewBox(){
  const f=fullView(),vis=f.size/zoom;
  cv.setAttribute('viewBox',`${viewX} ${viewY} ${vis} ${vis}`);
  syncZoomUi();
+ updateSizeHandleScale();
 }
 function setZoom(next){
  const f=fullView(),oldVis=f.size/zoom,cx=viewX+oldVis/2,cy=viewY+oldVis/2;
@@ -2227,7 +2315,7 @@ function validateProjectPackage(pkg){
  meta.id=meta.id||`proj_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
  meta.name=meta.name||'';meta.siteType=meta.siteType||'';meta.siteTypeCustom=meta.siteTypeCustom||'';
  const ids=new Set(),buildings=new Set();
- const numeric=['x','y','w','h','x1','y1','x2','y2','width','height','pos','gap','fx','fy','ax','ay','fontSize','lineLength','angleDeg','wpLineGap','unitLength','nameGap','dimGap','nameNx','nameNy','dimNx','dimNy','lenGap','lenNx','lenNy','tailX','tailY','bendX','bendY','tipX','tipY','commentDx','commentDy'];
+ const numeric=['rot','x','y','w','h','x1','y1','x2','y2','width','height','pos','gap','fx','fy','ax','ay','fontSize','lineLength','angleDeg','wpLineGap','unitLength','nameGap','dimGap','nameNx','nameNy','dimNx','dimNy','lenGap','lenNx','lenNy','tailX','tailY','bendX','bendY','tipX','tipY','commentDx','commentDy'];
  const strings=['kind','name','category','subtype','comment','wallType','wallCustom','type','side','hinge','swing','mount','lineDir','arrowSide'];
  for(const key of ['objects','doors','walls']){
   if(!Array.isArray(d[key])||d[key].length>10000)fail();
@@ -2521,6 +2609,12 @@ function wpStackLabelNode(o){
  return lab;
 }
 
+function symbolLabelBase(o){
+ // v1.64: 回転した記号は、回転後の外形を基準に名称位置を決める（文字自体は回さない）。
+ if(!symbolRot(o))return labelBase(o);
+ const bx=rotatedBox(o),b=labelBase({...o,w:bx.W,h:bx.H});
+ return {...b,x:b.x+bx.dx,y:b.y+bx.dy};
+}
 function labelBase(o){
  if(o.kind==='post'&&o.pos==='center')return{x:o.w/2,y:o.h/2,a:'middle',mid:true};
  switch(o.pos){
@@ -2781,7 +2875,10 @@ function objectNode(o){
    }));
   }
  }
- body.addEventListener('pointerdown',startBody);g.appendChild(body);
+ body.addEventListener('pointerdown',startBody);
+ const symRot=symbolRot(o);
+ if(symRot)body.setAttribute('transform',`rotate(${symRot} ${o.w/2} ${o.h/2})`);
+ g.appendChild(body);
  if(o.id===selected&&selectedType==='obj'&&o.locked && !isAdjustableLine(o) && o.kind!=='bentLeader'){
   g.appendChild(mk('rect',{
    x:0,y:0,width:o.w,height:o.h,fill:'none',
@@ -2792,7 +2889,7 @@ function objectNode(o){
  if(isWpOutlet(o)&&o.showLabel!==false){
   g.appendChild(wpStackLabelNode(o));
  }else if(o.kind!=='photo'&&o.kind!=='bentLeader'&&o.showLabel!==false){
-  const b=labelBase(o),lx=b.x+o.fx,ly=b.y+o.fy,lab=mk('g',{'data-id':o.id,class:'label'}),hitW=Math.max(.35,[...o.name].length*(o.fontSize||.42)+.25);
+  const b=symbolLabelBase(o),lx=b.x+o.fx,ly=b.y+o.fy,lab=mk('g',{'data-id':o.id,class:'label'}),hitW=Math.max(.35,[...o.name].length*(o.fontSize||.42)+.25);
   let hx=lx-hitW/2;if(b.a==='start')hx=lx-.12;if(b.a==='end')hx=lx-hitW+.12;
   const hitH=Math.max(.30,(o.fontSize||.42)*1.6);
   lab.appendChild(mk('rect',{x:hx,y:ly-hitH/2,width:hitW,height:hitH,fill:'transparent'}));
@@ -2806,6 +2903,7 @@ function objectNode(o){
   if(o.id===selected&&selectedType==='obj'&&!o.locked){const h=mk('circle',{cx:tx,cy:ty,r:.22,fill:'#2f76d2',class:'arrowHandle','data-id':o.id});h.addEventListener('pointerdown',startArrow);g.appendChild(h)}
   const pt=mk('text',{x:o.w/2,y:o.h+.42,'font-size':.42,'text-anchor':'middle',fill:'#202327'});pt.textContent=o.name;g.appendChild(pt)
  }
+ if(o.id===selected&&selectedType==='obj'&&!o.locked&&!cleanPreviewMode&&isTransformableSymbol(o))g.appendChild(sizeHandlesNode(o));
  applyPointerPolicy(g,o);
  return g
 }
@@ -2972,6 +3070,9 @@ function render(){
  sync()
 }
 function sync(){
+ // v1.64: 描画直後に角ハンドルの画面サイズを合わせる（render()本体は変更しない）。
+ if(sizeArmedId!==null&&!(selectedType==='obj'&&selected===sizeArmedId))sizeArmedId=null;
+ updateSizeHandleScale();
  syncSketchUi();
  none.classList.toggle('hidden',selected!==null);
  objForm.classList.add('hidden');doorForm.classList.add('hidden');wallForm.classList.add('hidden');
@@ -3003,6 +3104,13 @@ function sync(){
   }
   O.wallTypeBox.classList.toggle('hidden',!isWallMaterial);
   O.name.value=o.name;O.fontSize.value=Math.round((o.fontSize||.42)*1000);O.x.value=o.x.toFixed(1);O.y.value=o.y.toFixed(1);O.w.value=o.w.toFixed(1);O.h.value=o.h.toFixed(1);
+  const isSym=isTransformableSymbol(o);
+  O.symbolTransformBox.classList.toggle('hidden',!isSym);
+  if(isSym){
+   O.w.value=o.w.toFixed(2);O.h.value=o.h.toFixed(2);
+   O.symRot.value=String(symbolRot(o));
+  }
+  O.w.dataset.shown=O.w.value;O.h.dataset.shown=O.h.value;O.symRot.dataset.shown=O.symRot.value;O.x.dataset.shown=O.x.value;O.y.dataset.shown=O.y.value;
   O.labelBox.classList.toggle('hidden',o.kind==='photo'||o.kind==='building');O.photoBox.classList.toggle('hidden',o.kind!=='photo');
   O.gratingBox.classList.toggle('hidden',!isGrating);
   O.lineBox.classList.toggle('hidden',!isLine);
@@ -3195,6 +3303,21 @@ function startBentComment(e){
  selected=o.id;selectedType='obj';const p=point(e);
  drag={type:'bentComment',id:o.id,pid:e.pointerId,sx:p.x,sy:p.y,dx:o.commentDx||0,dy:o.commentDy||0,dirty:false};
  capture(e);sync();
+}
+function startSizeHandle(e){
+ if(isSketchAdjustMode()){e.preventDefault();e.stopPropagation();status.textContent='🔒 下敷き調整中のため図面本体は編集できません。';return;}
+ e.preventDefault();e.stopPropagation();
+ const o=obj(Number(e.currentTarget.dataset.id));if(!o)return;
+ if(o.locked){selectLockedOnly(o,'obj');return}
+ const corner=e.currentTarget.dataset.corner,opp={tl:'br',tr:'bl',br:'tl',bl:'tr'}[corner];
+ const local=c=>({x:c.includes('r')?o.w:0,y:c.includes('b')?o.h:0});
+ const a=symbolLocalToWorld(o,local(opp).x,local(opp).y);
+ selected=o.id;selectedType='obj';sizeArmedId=o.id;
+ drag={type:'sizeHandle',id:o.id,pid:e.pointerId,corner,ax:a.x,ay:a.y,ow:o.w,oh:o.h,rot:symbolRot(o),
+  sx2:corner.includes('r')?1:-1,sy2:corner.includes('b')?1:-1,keep:document.getElementById('keepAspect')?.checked!==false,
+  cx:e.clientX,cy:e.clientY,started:false,dirty:false};
+ capture(e);render();
+ status.textContent='↔ サイズ調整モード：オレンジの角をそのままスライドすると大きさが変わります。';
 }
 function startBody(e){
  if(isSketchAdjustMode()){e.preventDefault();e.stopPropagation();status.textContent='🔒 下敷き調整中のため図面本体は編集できません。';return;}
@@ -3395,8 +3518,30 @@ cv.addEventListener('pointermove',e=>{
    if(Math.hypot(e.clientX-drag.cx,e.clientY-drag.cy)<6)return;
    drag.started=true;
   }
-  const o=obj(drag.id),nx=clamp(drag.ox+p.x-drag.sx,0,Math.max(0,extent-o.w)),ny=clamp(drag.oy+p.y-drag.sy,0,Math.max(0,extent-o.h));
+  const o=obj(drag.id);let nx=clamp(drag.ox+p.x-drag.sx,0,Math.max(0,extent-o.w)),ny=clamp(drag.oy+p.y-drag.sy,0,Math.max(0,extent-o.h));
+  const rr=Number(o.rot)||0; // v1.64: 回転中の記号は回転後の外形で枠内に収める
+  if(rr%180!==0){const a=rr*Math.PI/180,c=Math.abs(Math.cos(a)),sn=Math.abs(Math.sin(a)),W=o.w*c+o.h*sn,H=o.w*sn+o.h*c,ddx=(o.w-W)/2,ddy=(o.h-H)/2;nx=clamp(drag.ox+p.x-drag.sx,-ddx,Math.max(-ddx,extent-W-ddx));ny=clamp(drag.oy+p.y-drag.sy,-ddy,Math.max(-ddy,extent-H-ddy))}
   drag.dirty ||= Math.abs(nx-o.x)>.001||Math.abs(ny-o.y)>.001;o.x=nx;o.y=ny
+ }else if(drag.type==='sizeHandle'){
+  const o=obj(drag.id);if(!o)return;
+  if(!drag.started){
+   if(Math.hypot(e.clientX-drag.cx,e.clientY-drag.cy)<4)return;
+   drag.started=true;
+  }
+  const r=drag.rot*Math.PI/180,ux=Math.cos(r),uy=Math.sin(r),vx=-uy,vy=ux;
+  const dx=p.x-drag.ax,dy=p.y-drag.ay,lx=dx*ux+dy*uy,ly=dx*vx+dy*vy;
+  let w,h;
+  if(drag.keep){
+   let k=(drag.sx2*lx*drag.ow+drag.sy2*ly*drag.oh)/(drag.ow*drag.ow+drag.oh*drag.oh);
+   k=clamp(k,.1/Math.min(drag.ow,drag.oh),extent/Math.max(drag.ow,drag.oh));
+   w=drag.ow*k;h=drag.oh*k;
+  }else{
+   w=clamp(drag.sx2*lx,.1,extent);h=clamp(drag.sy2*ly,.1,extent);
+  }
+  const cx=drag.ax+ux*drag.sx2*w/2+vx*drag.sy2*h/2,cy=drag.ay+uy*drag.sx2*w/2+vy*drag.sy2*h/2;
+  drag.dirty ||= Math.abs(w-o.w)>.001||Math.abs(h-o.h)>.001;
+  o.w=w;o.h=h;o.x=cx-w/2;o.y=cy-h/2;clampSymbolPos(o);
+  status.textContent=`↔ 大きさ調整中：横幅 ${o.w.toFixed(2)} m × 縦幅 ${o.h.toFixed(2)} m${drag.keep?'（縦横比固定）':''}`;
  }else if(drag.type==='label'){
   const o=obj(drag.id),fx=clamp(drag.fx+p.x-drag.sx,-2,2),fy=clamp(drag.fy+p.y-drag.sy,-2,2);
   drag.dirty ||= Math.abs(fx-o.fx)>.001||Math.abs(fy-o.fy)>.001;o.fx=fx;o.fy=fy
@@ -3503,7 +3648,7 @@ cv.addEventListener('pointerdown',e=>{
   return;
  }
  if(lockPickMode){status.textContent='🔍 固定済みの要素だけを選択できます。解除したい物をタップしてください。';return}
- if(e.target.closest?.('.body')||e.target.closest?.('.lineHandle')||e.target.closest?.('.bentHandle')||e.target.closest?.('.bentComment')||e.target.closest?.('.doorHit')||e.target.closest?.('.wallHit')||e.target.closest?.('.doorText')||e.target.closest?.('.wallLenText'))return;
+ if(e.target.closest?.('.body')||e.target.closest?.('.sizeHandle')||e.target.closest?.('.lineHandle')||e.target.closest?.('.bentHandle')||e.target.closest?.('.bentComment')||e.target.closest?.('.doorHit')||e.target.closest?.('.wallHit')||e.target.closest?.('.doorText')||e.target.closest?.('.wallLenText'))return;
  const p0=point(e),p={x:clamp(p0.x,0,extent),y:clamp(p0.y,0,extent)};
  if(mode==='wall'){
   if(!wallStart){
@@ -3847,11 +3992,50 @@ objForm.addEventListener('submit',e=>{
   O.w.value=o.w.toFixed(2);O.h.value=o.h.toFixed(2);
  }else if(o.kind==='bentLeader'){
   // 線形状は3つのドラッグ点で決める。X/Yだけ数値反映。
+ }else if(isTransformableSymbol(o)){
+  // v1.64: 変更した欄だけを反映。縦横比固定ONなら、もう片方を同じ比率で追従させる。
+  const wChanged=O.w.value!==O.w.dataset.shown&&Number.isFinite(nw)&&nw>0;
+  const hChanged=O.h.value!==O.h.dataset.shown&&Number.isFinite(nh)&&nh>0;
+  const cx=o.x+o.w/2,cy=o.y+o.h/2;
+  if(O.keepAspect.checked&&(wChanged||hChanged)){
+   let k=wChanged?nw/o.w:nh/o.h;
+   k=clamp(k,.1/Math.min(o.w,o.h),extent/Math.max(o.w,o.h));
+   o.w*=k;o.h*=k;
+  }else{
+   if(wChanged)o.w=clamp(nw,.1,extent);if(hChanged)o.h=clamp(nh,.1,extent);
+  }
+  if(O.symRot.value!==O.symRot.dataset.shown&&Number.isFinite(Number(O.symRot.value)))setSymbolRot(o,Number(O.symRot.value));
+  if((wChanged||hChanged)&&symbolRot(o)){o.x=cx-o.w/2;o.y=cy-o.h/2} // 回転中は中心を保つ。0°の時は従来どおり左上を保つ。
  }else{
   if(Number.isFinite(nw)&&nw>0)o.w=clamp(nw,.1,extent);if(Number.isFinite(nh)&&nh>0)o.h=clamp(nh,.1,extent);
  }
+ if(isTransformableSymbol(o)){
+  const xChanged=O.x.value!==O.x.dataset.shown,yChanged=O.y.value!==O.y.dataset.shown;
+  if(xChanged&&Number.isFinite(nx))o.x=nx;if(yChanged&&Number.isFinite(ny))o.y=ny;
+  clampSymbolPos(o);
+ }else{
  if(Number.isFinite(nx))o.x=clamp(nx,0,Math.max(0,extent-o.w));if(Number.isFinite(ny))o.y=clamp(ny,0,Math.max(0,extent-o.h));
+ }
  markApplied(o,'obj');render();commitHistory()
+});
+function rotateSelectedSymbol(mode,val){
+ const o=obj(selected);if(selectedType!=='obj'||!o)return;
+ if(o.locked){status.textContent='🔒 固定中の記号は回転できません。固定解除してから操作してください。';return}
+ if(!isTransformableSymbol(o)){status.textContent='この種類は回転の対象外です。';return}
+ const next=mode==='step'?symbolRot(o)+val:val;
+ const changed=setSymbolRot(o,next);
+ render();if(changed)commitHistory();
+ status.textContent=`↻ 「${o.name||'記号'}」の角度を ${symbolRot(o)}° にしました。`;
+}
+document.getElementById('rotButtons').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.rotStep!==undefined)rotateSelectedSymbol('step',Number(b.dataset.rotStep));
+ else if(b.dataset.rotSet!==undefined)rotateSelectedSymbol('set',Number(b.dataset.rotSet));
+});
+document.getElementById('applySymRot').addEventListener('click',()=>{
+ const v=Number(O.symRot.value);
+ if(!Number.isFinite(v)){status.textContent='角度は数字で入力してください（−180〜180）。';return}
+ rotateSelectedSymbol('set',v);
 });
 document.getElementById('delObj').addEventListener('click',()=>{if(selectedType!=='obj')return;doors=doors.filter(d=>d.bid!==selected);objects=objects.filter(o=>o.id!==selected);selected=null;selectedType=null;render();commitHistory()});
 const categoryPanel=document.getElementById('categoryPanel');
