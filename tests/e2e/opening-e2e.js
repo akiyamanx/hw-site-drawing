@@ -13,7 +13,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
 const check = (n, c, d) => { if (c) console.log("  OK  " + n); else { failures.push(n + (d ? " :: " + d : "")); console.log("  NG  " + n + (d ? " :: " + d : "")); } };
 
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml" };
 function startServer() {
   const server = http.createServer((req, res) => {
     const u = new URL(req.url, "http://127.0.0.1");
@@ -39,7 +39,7 @@ function startServer() {
   check("オープニング一式に CDN / http URL が無い", !/https?:\/\//.test(joined));
   check("映像は Canvas 2D（getContext('2d')）", fs.readFileSync(path.join(ROOT, "opening-scene.js"), "utf8").includes("getContext('2d')"));
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  check("SW キャッシュ名は本番用 hwdraw-v1.67 で、お試し版のキャッシュを消さない", sw.includes("hwdraw-v1.67") && sw.includes("ownCache") && sw.includes("hwdraw-stg-"));
+  check("SW キャッシュ名は本番用 hwdraw-v1.68 で、お試し版のキャッシュを消さない", sw.includes("hwdraw-v1.68") && sw.includes("ownCache") && sw.includes("hwdraw-stg-"));
   for (const f of ["./opening.js", "./opening-scene.js", "./opening-audio.js", "./opening.css", "./index.html"]) {
     check("SW ASSETS に " + f, sw.includes("'" + f + "'") || sw.includes('"' + f + '"'));
   }
