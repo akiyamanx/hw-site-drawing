@@ -91,13 +91,13 @@ function makeEnv(opt) {
   };
 }
 
-test("控えの名前は本番用 hwdraw-v1.68 で、お試し版のキャッシュは消さない", () => {
+test("控えの名前は本番用 hwdraw-v1.69 で、お試し版のキャッシュは消さない", () => {
   const e = makeEnv();
-  assert.equal(e.out.CACHE_NAME, "hwdraw-v1.68");
+  assert.equal(e.out.CACHE_NAME, "hwdraw-v1.69");
   assert.equal(e.out.IS_STAGING, false);
   assert.equal(e.out.ownCache("hwdraw-v1.67"), true);
-  assert.equal(e.out.ownCache("hwdraw-v1.68"), true);
-  assert.equal(e.out.ownCache("hwdraw-stg-v1.68-stg"), false);
+  assert.equal(e.out.ownCache("hwdraw-v1.69"), true);
+  assert.equal(e.out.ownCache("hwdraw-stg-v1.69-stg"), false);
   assert.equal(e.out.ownCache("hwdraw-stg-v1.67-stg"), false);
   assert.equal(e.out.ownCache("hwpc-main-v2.4"), false);
   assert.equal(e.out.ownCache("gyomupro-v101"), false);
@@ -131,10 +131,10 @@ test("別オリジン・他アプリのパス・非GET・認証付きは respond
 });
 
 test("起動時に、このアプリの本番の古い控えだけ消す。お試し版や他アプリの控えは残す", async () => {
-  const e = makeEnv({ existingCaches: ["hwdraw-stg-v1.67-stg", "hwdraw-stg-v1.68-stg", "hwdraw-v1.67", "hwdraw-v1.68", "hwpc-staging-v2.4-stg", "hwpc-main-v2.4", "gyomupro-stg-v130", "gyomupro-v101"] });
+  const e = makeEnv({ existingCaches: ["hwdraw-stg-v1.67-stg", "hwdraw-stg-v1.69-stg", "hwdraw-v1.67", "hwdraw-v1.69", "hwpc-staging-v2.4-stg", "hwpc-main-v2.4", "gyomupro-stg-v130", "gyomupro-v101"] });
   await e.fire("activate");
   const keys = [...e.stores.keys()].sort();
-  assert.deepStrictEqual(keys, ["gyomupro-stg-v130", "gyomupro-v101", "hwdraw-stg-v1.67-stg", "hwdraw-stg-v1.68-stg", "hwdraw-v1.68", "hwpc-main-v2.4", "hwpc-staging-v2.4-stg"]);
+  assert.deepStrictEqual(keys, ["gyomupro-stg-v130", "gyomupro-v101", "hwdraw-stg-v1.67-stg", "hwdraw-stg-v1.69-stg", "hwdraw-v1.69", "hwpc-main-v2.4", "hwpc-staging-v2.4-stg"]);
   assert.ok(e.self._claimed);
 });
 
