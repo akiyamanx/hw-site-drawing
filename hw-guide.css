@@ -1,0 +1,154 @@
+#guideDialog{box-sizing:border-box;width:min(740px,calc(100vw - 14px));max-height:94dvh;padding:14px;background:#f2f6fa;color:#142537;border:1px solid #aab9c6;border-radius:16px;overflow:auto;font-size:16px;line-height:1.55}
+#guideDialog::backdrop{background:#071b30bb}
+#guideDialog h2,#guideDialog h3,#guideDialog p{margin:0}
+#guideDialog button,#guideDialog select{min-height:46px;font:inherit;cursor:pointer;border:1px solid #a5b8c9;border-radius:10px;background:#fff;color:#17364e;padding:7px 10px;white-space:normal}
+#guideDialog button:disabled{opacity:.4;cursor:not-allowed}
+.guide-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+#guideProject{font-size:14px;overflow-wrap:anywhere;color:#426174}
+.guide-track{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+#guideProgress{height:20px;flex:1;min-width:100px;accent-color:#15715c}
+#guideCount{font-size:14px}
+.guide-reference{background:#e2eef7;border-radius:10px;padding:8px 10px;margin:6px 0}
+.guide-reference summary,#guideNavPanel summary{cursor:pointer;font-weight:650;min-height:36px;display:list-item;padding:5px 0}
+.guide-reference button{margin-top:5px}
+#guideNavPanel{background:#fff;border:1px solid #c4d2dd;border-radius:10px;padding:4px 10px;margin:8px 0}
+#guideNavPanel summary{font-size:15px}
+#guideReferenceStatus{flex:1;min-width:min(100%,200px);font-size:14px}
+#guideNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0}
+#guideNav button{font-size:14px;min-height:42px;text-align:left}
+#guideNav [aria-current="step"],#guideNext{background:#124b72;color:#fff;border-color:#124b72;font-weight:700}
+#guideStepTitle{font-size:1.35rem;border-left:5px solid #197b90;padding:4px 8px;margin-bottom:10px!important}
+.guide-hint{font-size:14px;color:#425c6b;margin:8px 0!important}
+.guide-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:8px;background:#fff;border:1px solid #c4d2dd;padding:12px;border-radius:12px;margin:8px 0}
+.guide-field{display:block;font-weight:600;font-size:15px}
+#guideDialog input:not([type="file"]),#guideDialog textarea,#guideDialog select{display:block;box-sizing:border-box;width:100%;min-height:46px;padding:9px;border:1px solid #a5b8c9;border-radius:8px;background:#fff;color:#142537;font:inherit;font-size:16px}
+#guideDialog textarea{min-height:62px;resize:vertical}
+.guide-result,.guide-fields .guide-hint{grid-column:1/-1;background:#e6f1f5;padding:10px;border-radius:8px;font-weight:650}
+.guide-warn{background:#fff0cf;color:#7e3500}
+.guide-card{border:1px solid #c4d2dd;border-left:5px solid #a7b8c5;border-radius:12px;margin:10px 0;padding:12px;background:#fff;overflow-wrap:anywhere}
+.guide-card[data-status="done"]{border-left-color:#16945e;background:#f4fdf7}
+.guide-card[data-status="hold"]{border-left-color:#ca7600;background:#fffbef}
+.guide-card[data-status="na"]{border-left-color:#777caa;background:#f6f5ff}
+.guide-card h3{font-size:17px;line-height:1.45}
+.guide-detail{padding:8px;border-radius:8px;background:#edf7f8;margin:9px 0!important;white-space:pre-line;font-size:15px}
+.guide-state-label{display:block;margin:8px 0;font-size:14px}
+#guidePending:not(:empty){background:#fff4de;border:1px solid #e5bd77;border-radius:12px;padding:12px;margin:12px 0}
+.guide-footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;position:sticky;bottom:-14px;background:#f2f6fa;padding:9px 0;z-index:2}
+#guideToSurvey,#guideSaveStatus{grid-column:1/-1}
+#guideSaveStatus{font-size:13px;color:#426174}
+.guide-brief{background:#e6f5f0;border:1px solid #b4dacd;padding:8px 10px;border-radius:10px;margin:10px 0}
+.guide-brief summary{font-weight:700;min-height:36px;cursor:pointer}
+.guide-brief p{font-size:15px;margin:6px 0!important}
+.guide-input-help{display:block;font-weight:400;font-size:13px;line-height:1.45;color:#426174;margin-top:6px}
+#guideDialog .guide-jump{width:100%;margin:5px 0}
+.guide-assessments{grid-column:1/-1;display:grid;gap:8px}
+.guide-assessment{border:2px solid #d1dce4;border-radius:10px;background:#f5f7f9;padding:10px;font-size:15px}
+.guide-assessment strong{display:block;font-size:16px;margin-bottom:5px}
+.guide-assessment[data-result="clear"]{border-color:#27865e;background:#e9f8ee;color:#154f31}
+.guide-assessment[data-result="over"]{border-color:#bf7118;background:#fff0d6;color:#723b07}
+.guide-assessment[data-result="unknown"]{border-color:#9aabba;background:#f5f8fa;color:#354c5d}
+
+.guide-action{margin:10px 0;padding:10px 12px;background:#f1f7fc;border-radius:9px;color:#173652}
+.guide-action strong{display:block;font-size:15px;color:#145477;margin-top:9px}
+.guide-action strong:first-child{margin-top:0}
+.guide-action p{margin:3px 0!important;font-size:16px;line-height:1.55}
+.guide-action .guide-example{background:#fff;border-left:3px solid #80abbd;padding:8px;font-size:14px;color:#415361;margin-top:8px!important}
+.guide-manual summary{font-weight:700;cursor:pointer;padding:6px 0;color:#23526b}
+.guide-card .guide-fields{background:#f7fafb;padding:9px;border-radius:10px}
+.guide-import{grid-column:1/-1;display:grid;gap:7px;background:#e7f2fc;padding:10px;border-radius:9px}
+.guide-import [hidden]{display:none!important}
+
+.guide-presel-fields{grid-column:1/-1;background:#fff;padding:8px;border-radius:8px;border:1px solid #bacbd8}
+.guide-presel-fields summary{font-weight:700;cursor:pointer;padding:6px 0}
+#guideDialog .guide-item-next{width:100%;background:#e8f3fb;margin-top:8px;color:#174d72;font-weight:600}
+.guide-card{scroll-margin-top:10px}
+
+#guideManualDialog{box-sizing:border-box;width:min(680px,calc(100vw - 18px));max-height:90dvh;overflow:auto;padding:16px;border-radius:14px;background:#fff;color:#172f40;border:1px solid #9daebd}
+#guideManualDialog::backdrop{background:#102539b0}
+#guideManualDialog a:not([hidden]){display:block;color:#124b72;background:#e5f3fa;border:1px solid #92b6cb;border-radius:8px;padding:12px;margin:8px 0;font-weight:700}
+#guideManualDialog [hidden]{display:none!important}
+
+.guide-keypoints{border:2px solid #b98023;border-radius:12px;background:#fff7e6;padding:12px;margin:8px 0 12px;overflow-wrap:anywhere}
+.guide-keypoints h3{font-size:18px;line-height:1.4;color:#69410d;margin-bottom:6px!important}
+.guide-keypoints strong{display:block;font-size:14px;margin-top:9px;color:#614208}
+.guide-keypoints p{font-size:15px;color:#273743;line-height:1.5}
+.guide-keypoints .guide-key-alert{color:#842b16}
+.guide-keypoints .guide-key-criteria{margin-top:8px!important;border-radius:8px;padding:8px;background:#fff;font-weight:650}
+.guide-nav-key{display:block;font-size:12px;font-weight:500;margin-top:3px;line-height:1.35}
+#guideNav button strong{display:block}
+
+#guideDocBar{background:#eaf2f8;border:1px solid #b1c7d9;border-radius:10px;padding:9px;margin:8px 0}
+.guide-doc-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:6px}
+.guide-doc-buttons #guideManualOpen{grid-column:1/-1}
+#guideDocsDialog{box-sizing:border-box;width:min(680px,calc(100vw - 18px));max-height:90dvh;overflow:auto;padding:16px;border-radius:14px;background:#fff;color:#172f40;border:1px solid #9daebd;line-height:1.5}
+#guideDocsDialog::backdrop{background:#102539b0}
+#guideDocsDialog button,#guideDocsDialog summary{font:inherit;min-height:46px;cursor:pointer;padding:8px;border-radius:8px}
+#guideDocsDialog button{background:#e6f0f8;border:1px solid #92b6cb;color:#174d72}
+#guideDocsDialog [hidden]{display:none!important}
+#guideDocsDialog a{display:block;padding:9px 0;color:#124b72;overflow-wrap:anywhere}
+#guideDocsMailPanel,#guideDocsSummary{padding:9px;background:#f0f6fa;border-radius:8px;margin:8px 0;overflow-wrap:anywhere}
+.guide-mail-result{border-top:1px solid #a5b8c9;padding:8px 0;overflow-wrap:anywhere}
+
+#guideDocsReadResults:not(:empty){padding:9px;margin:9px 0;border:1px solid #b1c7d9;border-radius:8px;background:#f5fafb;overflow-wrap:anywhere}
+
+/* Hearing edit screen, optimized for the phone rather than reproducing the Excel layout on screen. */
+.guide-doc-buttons #guideManualOpen{grid-column:auto}
+#hearingDialog{box-sizing:border-box;width:min(820px,calc(100vw - 16px));max-height:94dvh;overflow:auto;padding:12px;border-radius:14px;border:1px solid #9daebd;background:#f3f7fb;color:#172f40;line-height:1.5}
+#hearingDialog::backdrop{background:#102539b0}
+#hearingDialog button,#hearingDialog input,#hearingDialog textarea{font:inherit;font-size:16px;box-sizing:border-box}
+#hearingDialog button{min-height:44px;padding:8px 10px;border:1px solid #92b6cb;border-radius:8px;background:#fff;color:#164b72;cursor:pointer}
+#hearingDialog button:disabled{opacity:.5}
+.hearing-head,.hearing-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hearing-head{position:sticky;top:-12px;z-index:3;background:#f3f7fb;padding:7px 0}
+.hearing-head h2{margin:0;font-size:20px}
+.hearing-actions{justify-content:flex-start;margin:8px 0}
+#hearingTabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#hearingTabs button[aria-pressed=true],#hearingExport{background:#125178!important;color:#fff!important;font-weight:700}
+#hearingCheck:not(:empty){border:1px solid #c9a459;background:#fff7e6;border-radius:10px;padding:9px}
+#hearingCheck p{font-size:14px;margin:4px 0;overflow-wrap:anywhere}
+.hearing-card{background:#fff;border:1px solid #b7cbd9;border-radius:12px;padding:12px;margin:10px 0}
+.hearing-card h3,.hearing-card h4{margin:0 0 8px}
+.hearing-help{font-size:14px;color:#40586b;margin:6px 0}
+.hearing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px}
+.hearing-field{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.hearing-field input,.hearing-field textarea{display:block;width:100%;min-height:44px;border:1px solid #97acbc;border-radius:8px;padding:7px;background:#fffef2;color:#173247}
+.hearing-field textarea{min-height:82px}
+.hearing-check-choice{display:flex;align-items:center;gap:8px;border:1px solid #b4c8d6;padding:8px;border-radius:8px;background:#f8fbfd;min-height:44px}
+.hearing-check-choice input{width:22px;height:22px;accent-color:#126c65}
+.hearing-usage{padding:9px 0;border-bottom:1px solid #d1dce4}
+.hearing-table-wrap{overflow:auto;margin-top:8px}
+.hearing-table-wrap table{border-collapse:collapse;table-layout:fixed;width:560px}
+.hearing-table-wrap th,.hearing-table-wrap td{border:1px solid #c0d0da;text-align:center;padding:4px;font-size:13px}
+.hearing-table-wrap th{background:#e5eff5;position:sticky;left:0;z-index:1}
+.hearing-table-wrap input{text-align:center;padding:3px!important}
+.hearing-table-wrap td[data-ok=no]{background:#ffe2bd}.hearing-table-wrap td[data-ok=yes]{background:#dff3e5}
+.hearing-footer{position:sticky;bottom:-12px;background:#f3f7fb;padding:7px 0;z-index:2;border-top:1px solid #b8cbd9}
+.hearing-footer p{font-size:13px;margin:3px 0}
+#hearingExport{width:100%}
+
+#hearingDialog [hidden]{display:none!important}
+.hearing-field input,.hearing-field textarea{background:#fff}
+.hearing-field[data-needed=yes] input,.hearing-field[data-needed=yes] textarea{background:#fff3b8;border-color:#b58c30}
+
+#guideDoNow{padding:8px 10px;border-radius:8px;background:#e7f5f3;color:#154f49;font-weight:700;font-size:15px}
+.hearing-review{display:flex;align-items:center;gap:8px;min-height:42px;font-weight:650}
+.hearing-review input{width:22px;height:22px;accent-color:#126c65}
+.hearing-field[data-locked=yes] input,.hearing-field[data-locked=yes] textarea{background:#edf2f6;color:#324957}
+#hearingDialog .hearing-unlock{font-size:13px;min-height:34px;margin-top:3px;padding:3px 7px}
+.hearing-check-choice{flex-wrap:wrap}
+.hearing-hour-field .hearing-field-caption{display:none}
+
+#guideSheetPreview{width:100%;margin:6px 0}
+#hearingPreview{width:100%;margin-bottom:4px}
+#sheetPreview{box-sizing:border-box;width:min(1080px,calc(100vw - 12px));max-height:94dvh;padding:12px;border-radius:12px;border:1px solid #9daebd;color:#182d41}
+#sheetPreview::backdrop{background:#102539b0}
+#sheetPreview [hidden]{display:none!important}
+#sheetPreview button{min-height:42px}
+#sheetPreviewViewport{overflow:auto;max-height:calc(90dvh - 190px);min-height:64px;border:1px solid #b9cbd8;background:#e7edf3;overscroll-behavior:contain}
+#sheetPreviewShell{position:relative;background:white}
+.sheet-preview-paper{position:absolute;transform-origin:top left;background:white;overflow:hidden}
+.sheet-preview-cell{position:absolute;box-sizing:border-box;display:block;padding:1px 2px;line-height:1.14;white-space:pre-wrap;overflow:hidden;overflow-wrap:anywhere}
+.sheet-preview-cell[data-entry=filled]{background:#e3f3ff!important;color:#123b5f}
+.sheet-preview-cell[data-entry=missing]{background:#fff1b3!important}
+.sheet-preview-drawing{position:absolute;display:grid;place-items:center;border:1px solid #9aabb8;background:white;color:#40586b}
+.sheet-preview-drawing img{width:100%;height:100%;object-fit:contain}

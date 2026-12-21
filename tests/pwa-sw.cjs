@@ -91,12 +91,12 @@ function makeEnv(opt) {
   };
 }
 
-test("控えの名前は本番用 hwdraw-v1.69 で、お試し版のキャッシュは消さない", () => {
+test("控えの名前は本番用 hwdraw-v1.85 で、お試し版のキャッシュは消さない", () => {
   const e = makeEnv();
-  assert.equal(e.out.CACHE_NAME, "hwdraw-v1.69");
+  assert.equal(e.out.CACHE_NAME, "hwdraw-v1.85");
   assert.equal(e.out.IS_STAGING, false);
   assert.equal(e.out.ownCache("hwdraw-v1.67"), true);
-  assert.equal(e.out.ownCache("hwdraw-v1.69"), true);
+  assert.equal(e.out.ownCache("hwdraw-v1.85"), true);
   assert.equal(e.out.ownCache("hwdraw-stg-v1.69-stg"), false);
   assert.equal(e.out.ownCache("hwdraw-stg-v1.67-stg"), false);
   assert.equal(e.out.ownCache("hwpc-main-v2.4"), false);
@@ -106,7 +106,7 @@ test("控えの名前は本番用 hwdraw-v1.69 で、お試し版のキャッシ
 test("ASSETS は実在し、オープニングと manifest・アイコンを含む", () => {
   const e = makeEnv();
   for (const asset of e.out.ASSETS) {
-    const rel = asset.replace(/^\.\//, "");
+    const rel = asset.split("?")[0].replace(/^\.\//, "");
     const file = path.join(ROOT, rel === "" ? "index.html" : rel);
     assert.ok(fs.existsSync(file), asset + " が無い");
   }
@@ -131,10 +131,10 @@ test("別オリジン・他アプリのパス・非GET・認証付きは respond
 });
 
 test("起動時に、このアプリの本番の古い控えだけ消す。お試し版や他アプリの控えは残す", async () => {
-  const e = makeEnv({ existingCaches: ["hwdraw-stg-v1.67-stg", "hwdraw-stg-v1.69-stg", "hwdraw-v1.67", "hwdraw-v1.69", "hwpc-staging-v2.4-stg", "hwpc-main-v2.4", "gyomupro-stg-v130", "gyomupro-v101"] });
+  const e = makeEnv({ existingCaches: ["hwdraw-stg-v1.67-stg", "hwdraw-stg-v1.69-stg", "hwdraw-v1.67", "hwdraw-v1.85", "hwpc-staging-v2.4-stg", "hwpc-main-v2.4", "gyomupro-stg-v130", "gyomupro-v101"] });
   await e.fire("activate");
   const keys = [...e.stores.keys()].sort();
-  assert.deepStrictEqual(keys, ["gyomupro-stg-v130", "gyomupro-v101", "hwdraw-stg-v1.67-stg", "hwdraw-stg-v1.69-stg", "hwdraw-v1.69", "hwpc-main-v2.4", "hwpc-staging-v2.4-stg"]);
+  assert.deepStrictEqual(keys, ["gyomupro-stg-v130", "gyomupro-v101", "hwdraw-stg-v1.67-stg", "hwdraw-stg-v1.69-stg", "hwdraw-v1.85", "hwpc-main-v2.4", "hwpc-staging-v2.4-stg"]);
   assert.ok(e.self._claimed);
 });
 

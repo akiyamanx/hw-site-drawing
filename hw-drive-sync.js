@@ -1,6 +1,6 @@
-/* Private Drive sync for the field drawing. No token or customer workbook is persisted by this module. */
+/* Private Drive sync for the field drawing pilot. No token or customer workbook is persisted by this module. */
 const HWDriveSync=(()=>{
- const host='https://www.googleapis.com', marker=AppProfile.staging?'hw-field-draft-stg-1':'hw-field-draft-prod-1';
+ const host='https://www.googleapis.com', mode=AppProfile.staging?'stg':'prod', layout=(type,trial=false)=>'hw-field-'+type+'-'+(trial?'stg':mode)+'-1', marker=layout('draft');
  const driveScope='https://www.googleapis.com/auth/drive.appdata', scope='openid email '+driveScope;
  const maxBytes=10*1024*1024, maxFiles=150, enc=new TextEncoder();
  const clientOK=v=>/^\d{6,}-[a-z0-9_-]{8,}\.apps\.googleusercontent\.com$/i.test(v);
@@ -8,6 +8,70 @@ const HWDriveSync=(()=>{
  const hashOK=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
  const imageOK=s=>!s||(/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/i.test(s));
  const fields='id,name,createdTime,size,appProperties';
+ const manualMarker=layout('manual'), maxManual=20*1024*1024;
+ async function prepareManual(blob,name){
+  if(!(blob instanceof Blob)||blob.size<5||blob.size>maxManual)throw Error('20MB以下のPDF原本を選んでください。');
+  const buf=await blob.arrayBuffer(), bytes=new Uint8Array(buf);
+  if(String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('PDF原本ではありません。');
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),n=>n.toString(16).padStart(2,'0')).join('');
+  const filename=String(name||'現調マニュアル原本.pdf').replace(/[\u0000-\u001f\u007f\/\\]/g,'_').slice(0,160);
+  return {blob:new Blob([buf],{type:'application/pdf'}),name:/\.pdf$/i.test(filename)?filename:filename+'.pdf',digest};
+ }
+ function validManual(f,trial=false){return idOK(f?.id)&&f.appProperties?.layout===layout('manual',trial)&&hashOK(f.appProperties.digest)&&Number(f.size)>4&&Number(f.size)<=maxManual&&typeof f.name==='string';}
+ async function listManual(config,trial=false){
+  const p={spaces:'appDataFolder',q:"trashed = false and appProperties has { key='layout' and value='" +layout('manual',trial)+"' }",orderBy:'createdTime desc',pageSize:'100',fields:'nextPageToken,files('+fields+')'};
+  const data=await request(config,host+'/drive/v3/files?'+query(p));
+  if(!Array.isArray(data.files))throw Error('Driveの原本一覧を取得できません。');
+  return data.files.filter(f=>validManual(f,trial));
+ }
+ async function addManual(config,manual){
+  const v=await prepareManual(manual.blob,manual.name);
+  const boundary='hw_pdf_'+crypto.randomUUID();
+  const metadata={name:v.name,parents:['appDataFolder'],mimeType:'application/pdf',appProperties:{layout:manualMarker,digest:v.digest}};
+  const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/pdf\r\n\r\n',v.blob,'\r\n--'+boundary+'--\r\n']);
+  return request(config,host+'/upload/drive/v3/files?'+query({uploadType:'multipart',fields}),{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
+ }
+ async function getManual(config,f,trial=false){
+  if(!validManual(f,trial))throw Error('このPDF原本は取得できません。');
+  const res=await call(config,host+'/drive/v3/files/'+encodeURIComponent(f.id)+'?alt=media');
+  if(Number(res.headers.get('Content-Length'))>maxManual||!res.body)throw Error('PDF原本が大きすぎます。');
+  const reader=res.body.getReader(),parts=[];let len=0;
+  try{while(true){const r=await reader.read();if(r.done)break;len+=r.value.length;if(len>maxManual)throw Error('PDF原本が大きすぎます。');parts.push(r.value);}}
+  catch(e){await reader.cancel().catch(()=>{});throw e;}
+  const v=await prepareManual(new Blob(parts,{type:'application/pdf'}),f.name);
+  if(v.digest!==f.appProperties.digest)throw Error('PDF原本が一致しないため保存しませんでした。');
+  return v;
+ }
+
+ const hearingMarker=layout('hearing'),maxHearing=4*1024*1024,hearingMime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+ async function prepareHearing(blob,name){
+  if(!(blob instanceof Blob)||blob.size<4||blob.size>maxHearing)throw Error('4MB以下のヒヤリングExcelを選んでください。');
+  const buf=await blob.arrayBuffer(),bytes=new Uint8Array(buf);
+  if(![80,75,3,4].every((n,i)=>bytes[i]===n))throw Error('Excel形式の原本ではありません。');
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),n=>n.toString(16).padStart(2,'0')).join('');
+  const filename=String(name||'ヒヤリングシート.xlsx').replace(/[\u0000-\u001f\u007f\/\\]/g,'_').slice(0,160);
+  return{blob:new Blob([buf],{type:hearingMime}),name:/\.xlsx$/i.test(filename)?filename:filename+'.xlsx',digest};
+ }
+ function validHearing(f,trial=false){return idOK(f?.id)&&f.appProperties?.layout===layout('hearing',trial)&&hashOK(f.appProperties.digest)&&Number(f.size)>3&&Number(f.size)<=maxHearing&&typeof f.name==='string';}
+ async function listHearing(config,trial=false){
+  const p={spaces:'appDataFolder',q:"trashed = false and appProperties has { key='layout' and value='" +layout('hearing',trial)+"' }",orderBy:'createdTime desc',pageSize:'100',fields:'nextPageToken,files('+fields+')'};
+  const data=await request(config,host+'/drive/v3/files?'+query(p));if(!Array.isArray(data.files))throw Error('ヒヤリング控えの一覧を取得できません。');return data.files.filter(f=>validHearing(f,trial));
+ }
+ async function addHearing(config,hearing){
+  const v=await prepareHearing(hearing.blob,hearing.name),boundary='hw_hearing_'+crypto.randomUUID();
+  const metadata={name:v.name,parents:['appDataFolder'],mimeType:hearingMime,appProperties:{layout:hearingMarker,digest:v.digest}};
+  const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: '+hearingMime+'\r\n\r\n',v.blob,'\r\n--'+boundary+'--\r\n']);
+  return request(config,host+'/upload/drive/v3/files?'+query({uploadType:'multipart',fields}),{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
+ }
+ async function getHearing(config,f,trial=false){
+  if(!validHearing(f,trial))throw Error('このヒヤリング控えは取得できません。');
+  const res=await call(config,host+'/drive/v3/files/'+encodeURIComponent(f.id)+'?alt=media');if(Number(res.headers.get('Content-Length'))>maxHearing||!res.body)throw Error('ヒヤリング控えが大きすぎます。');
+  const reader=res.body.getReader(),parts=[];let len=0;
+  try{while(true){const r=await reader.read();if(r.done)break;len+=r.value.length;if(len>maxHearing)throw Error('ヒヤリング控えが大きすぎます。');parts.push(r.value)}}catch(e){await reader.cancel().catch(()=>{});throw e}
+  const v=await prepareHearing(new Blob(parts,{type:hearingMime}),f.name);
+  if(v.digest!==f.appProperties.digest)throw Error('ヒヤリング控えが一致しないため保存しませんでした。');return v;
+ }
+
  const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s))),n=>n.toString(16).padStart(2,'0')).join('');
  const query=(p)=>new URLSearchParams(p).toString();
  const authError=()=>Object.assign(Error('Googleとの接続が切れました。もう一度つないでください。'),{needsLogin:true});
@@ -53,21 +117,21 @@ const HWDriveSync=(()=>{
   return response;
  }
  async function request(config,url,options){return (await call(config,url,options)).json()}
- function validFile(f){
+ function validFile(f,trial=false){
   const a=f?.appProperties;
-  return idOK(f?.id)&&a?.layout===marker&&hashOK(a?.project)&&hashOK(a?.digest)&&typeof a?.label==='string'&&Number(f.size)>0&&Number(f.size)<=maxBytes;
+  return idOK(f?.id)&&a?.layout===layout('draft',trial)&&hashOK(a?.project)&&hashOK(a?.digest)&&typeof a?.label==='string'&&Number(f.size)>0&&Number(f.size)<=maxBytes;
  }
  function trimLabel(s){
   let o='';for(const c of String(s||'無題の現場').replace(/[\u0000-\u001f\u007f]/g,' ')){if(enc.encode(o+c).length>84)break;o+=c;}return o||'無題の現場';
  }
- async function list(config){
+ async function list(config,trial=false){
   const files=[];let pageToken, hasMore=false;const seen=new Set();
   do{
-   const p={spaces:'appDataFolder',q:"trashed = false and appProperties has { key='layout' and value='"+marker+"' }",orderBy:'createdTime desc',pageSize:'100',fields:'nextPageToken,files('+fields+')'};
+   const p={spaces:'appDataFolder',q:"trashed = false and appProperties has { key='layout' and value='"+layout('draft',trial)+"' }",orderBy:'createdTime desc',pageSize:'100',fields:'nextPageToken,files('+fields+')'};
    if(pageToken)p.pageToken=pageToken;
    const data=await request(config,host+'/drive/v3/files?'+query(p));
    if(!Array.isArray(data.files))throw Error('Driveの一覧を確認できませんでした。');
-   files.push(...data.files.filter(validFile));
+   files.push(...data.files.filter(f=>validFile(f,trial)));
    pageToken=data.nextPageToken;
    if(pageToken&&seen.has(pageToken))throw Error('Driveの一覧が重複しています。');
    if(pageToken)seen.add(pageToken);hasMore=!!pageToken||files.length>maxFiles;
@@ -98,8 +162,8 @@ const HWDriveSync=(()=>{
   const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n',draft.body,'\r\n--'+boundary+'--\r\n']);
   return request(config,host+'/upload/drive/v3/files?'+query({uploadType:'multipart',fields}),{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
  }
- async function get(config,file){
-  if(!validFile(file))throw Error('この控えは開けません。');
+ async function get(config,file,trial=false){
+  if(!validFile(file,trial))throw Error('この控えは開けません。');
   const res=await call(config,host+'/drive/v3/files/'+encodeURIComponent(file.id)+'?alt=media');
   if(Number(res.headers.get('Content-Length'))>maxBytes||!res.body)throw Error('Driveの控えが大きすぎます。');
   const reader=res.body.getReader(), decoder=new TextDecoder('utf-8',{fatal:true}), parts=[];
@@ -114,5 +178,5 @@ const HWDriveSync=(()=>{
   if(await hash(String(pkg.meta.id))!==file.appProperties.project)throw Error('図面の識別情報が一致しません。');
   return pkg;
  }
- return{prepare,authorize,clientOK,list,prepareDraft,add,get};
+ return{prepare,authorize,clientOK,list,prepareDraft,add,get,prepareManual,listManual,addManual,getManual,prepareHearing,listHearing,addHearing,getHearing};
 })();
